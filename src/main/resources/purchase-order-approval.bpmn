@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1de4lkd" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.42.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:process id="po-approval" isExecutable="true" camunda:versionTag="v1.0.0" camunda:historyTimeToLive="90">
+    <bpmn:startEvent id="startPOApproval" name="PO Submitted">
+      <bpmn:outgoing>flow1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="checkPOAmount" name="Amount &#62;= 10 Juta?">
+      <bpmn:incoming>flow1</bpmn:incoming>
+      <bpmn:outgoing>flowToManagerApproval</bpmn:outgoing>
+      <bpmn:outgoing>flowToAutoApproval</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="flow1" sourceRef="startPOApproval" targetRef="checkPOAmount" />
+    <bpmn:sequenceFlow id="flowToManagerApproval" name="&#62;= 10 Juta" sourceRef="checkPOAmount" targetRef="approveByManagerTask">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${amount &gt;= 10000000}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:userTask id="approveByManagerTask" name="Approve Purchase Order" camunda:assignee="${managerId}" camunda:priority="${priority}">
+      <bpmn:documentation>Review and approve purchase order over 10 million Rupia</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:taskListener delegateExpression="${managerApprovalListener}" event="create" />
+        <camunda:taskListener delegateExpression="${managerApprovalListener}" event="complete" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>flowToManagerApproval</bpmn:incoming>
+      <bpmn:outgoing>flowFromManagerApproval</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="autoApproveTask" name="Auto Approve PO" camunda:asyncBefore="true" camunda:delegateExpression="${autoApproveDelegate}">
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10M</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flowToAutoApproval</bpmn:incoming>
+      <bpmn:outgoing>flowFromAutoApprove</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="flowToAutoApproval" name="&#60; 10 Juta" sourceRef="checkPOAmount" targetRef="autoApproveTask">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${amount &lt; 10000000}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="endApprovalProcess" name="PO Approved">
+      <bpmn:incoming>flowFromAutoApprove</bpmn:incoming>
+      <bpmn:incoming>Flow_0t07vq3</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flowFromManagerApproval" sourceRef="approveByManagerTask" targetRef="updatePOStatusTask" />
+    <bpmn:sequenceFlow id="flowFromAutoApprove" sourceRef="autoApproveTask" targetRef="endApprovalProcess" />
+    <bpmn:serviceTask id="updatePOStatusTask" name="Update PO Status" camunda:asyncBefore="true" camunda:delegateExpression="${updatePurchaseOrderStatusDelegate}">
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10M</camunda:failedJobRetryTimeCycle>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="approved">${approved}</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flowFromManagerApproval</bpmn:incoming>
+      <bpmn:outgoing>Flow_0t07vq3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_0t07vq3" sourceRef="updatePOStatusTask" targetRef="endApprovalProcess" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="po-approval">
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="startPOApproval">
+        <dc:Bounds x="182" y="92" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="166" y="135" width="69" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0ukwsxg_di" bpmnElement="checkPOAmount" isMarkerVisible="true">
+        <dc:Bounds x="365" y="85" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="355" y="47.5" width="69" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1qz14ir_di" bpmnElement="approveByManagerTask">
+        <dc:Bounds x="520" y="70" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0urwtzp_di" bpmnElement="autoApproveTask">
+        <dc:Bounds x="340" y="220" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1cem5co_di" bpmnElement="endApprovalProcess">
+        <dc:Bounds x="822" y="242" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="807" y="285" width="66" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_022gxlj_di" bpmnElement="updatePOStatusTask">
+        <dc:Bounds x="790" y="70" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_02phx4i_di" bpmnElement="flow1">
+        <di:waypoint x="218" y="110" />
+        <di:waypoint x="365" y="110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0h7hlim_di" bpmnElement="flowToManagerApproval">
+        <di:waypoint x="415" y="110" />
+        <di:waypoint x="520" y="110" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="441" y="92" width="53" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1ltozik_di" bpmnElement="flowToAutoApproval">
+        <di:waypoint x="390" y="135" />
+        <di:waypoint x="390" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="407" y="175" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_05m1j51_di" bpmnElement="flowFromManagerApproval">
+        <di:waypoint x="620" y="110" />
+        <di:waypoint x="790" y="110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1no79ls_di" bpmnElement="flowFromAutoApprove">
+        <di:waypoint x="440" y="260" />
+        <di:waypoint x="822" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0t07vq3_di" bpmnElement="Flow_0t07vq3">
+        <di:waypoint x="840" y="150" />
+        <di:waypoint x="840" y="242" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

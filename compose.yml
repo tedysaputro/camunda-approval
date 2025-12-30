@@ -1,0 +1,27 @@
+services:
+  postgresql18:
+    image: postgres:18
+    container_name: subrutin-postgresql18
+    environment:
+      POSTGRES_USER: camunda
+      POSTGRES_PASSWORD: camunda
+      POSTGRES_DB: camunda
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgresql_data:/var/lib/postgresql
+    networks:
+      - camunda-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U camunda"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgresql_data:
+    driver: local
+
+networks:
+  camunda-network:
+    driver: bridge

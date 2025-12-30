@@ -1,0 +1,24 @@
+quarkus:
+  datasource:
+    db-kind: postgresql
+    username: camunda
+    password: camunda
+    jdbc:
+      url: jdbc:postgresql://localhost:5432/camunda
+      max-size: 16
+
+  hibernate-orm:
+    database:
+      generation: update
+    log:
+      sql: true
+    dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  # Logging configuration
+  log:
+    level: INFO
+    category:
+      "org.hibernate.SQL":
+        level: DEBUG
+      "org.hibernate.type.descriptor.sql.BasicBinder":
+        level: TRACE
